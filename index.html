@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pădurea Numerelor</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#d9f1ec;--sky2:#f6e6f4;--card:#fffdf8;--ink:#1d3a45;--leaf:#2f806a;--glow:#ffbf3c;--bad:#b32e48}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--sky:#121a36;--sky2:#2b2149;--card:#222c4d;--ink:#f2f4ff;--leaf:#80d6b4;--glow:#e0a526;--bad:#ff93a6}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(var(--sky),var(--sky2));color:var(--ink);font:600 1.05rem/1.5 Nunito,sans-serif}
+main{max-width:32rem;margin:auto;padding:1rem;text-align:center;animation:in .5s}
+h1,h2,.q{font-family:"Baloo 2",sans-serif;line-height:1.25;margin:.5rem}.q{font-size:1.4rem}
+.card{background:var(--card);border-radius:1.5rem;padding:1rem;margin:.7rem 0;box-shadow:0 0 1.5rem #ffcf6655}
+button,input{font:800 1.05rem Nunito,sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--leaf);border-radius:1rem;padding:.6rem .9rem;margin:.2rem}
+button{cursor:pointer;transition:transform .2s,box-shadow .2s}button:hover:enabled{transform:scale(1.05);box-shadow:0 0 1rem var(--glow)}button:disabled{opacity:.4}
+.sel{background:var(--glow)}.pet{animation:bob 2.5s ease-in-out infinite}.eye{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}
+.cells{display:grid;gap:4px;justify-content:center}.cells button{margin:0;padding:0;width:2.4rem;height:2.4rem}
+path.sl{fill:#ffe0a3;stroke:#a85d1d;stroke-width:2;cursor:pointer}path.sl.sel{fill:#e4573d}
+.fly{position:fixed;width:6px;height:6px;border-radius:50%;background:var(--glow);box-shadow:0 0 10px 4px var(--glow);animation:fly 9s ease-in-out infinite alternate;pointer-events:none}
+.spark{position:fixed;font-size:1.6rem;color:var(--glow);pointer-events:none;animation:spark 1s forwards}
+@keyframes in{from{opacity:0;transform:translateY(20px)}}@keyframes bob{50%{transform:translateY(-8px)}}@keyframes blink{94%,98%{transform:none}96%{transform:scaleY(.1)}}
+@keyframes fly{to{transform:translate(40px,-60px);opacity:.2}}@keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.2) rotate(180deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+:root{--veil:#fff6dde8}@media(prefers-color-scheme:dark){:root{--veil:#1c2140e8}}
+#scene{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center}#scene svg{width:100%;height:100%}
+main{background:var(--veil);border:3px solid #c9962f;border-radius:2rem;margin:3.5rem auto 1rem;width:calc(100% - 1.2rem);box-shadow:0 0 0 4px #6b4322,0 0 2rem #ffd97a}
+h1,h2{background:linear-gradient(#80522c,#563419);color:#ffe9a8;border:2px solid #e0b34c;border-radius:1rem;padding:.3rem}h1:before,h2:before{content:"❦ "}h1:after,h2:after{content:" ❦"}
+.card{border:4px double #c9962f}.card:has(.q){background:#2f5443;color:#fdf8e7;border:8px solid #8a5a2b}button{background-image:linear-gradient(#ffffff40,#c9962f40)}
+.act{animation:hop .5s 3!important}.act .wing{transform-box:fill-box;animation:flapl .25s 6}.act .wl{transform-origin:80% 15%}.act .wr{transform-origin:20% 15%;animation-name:flapr}.act .tail{transform-box:fill-box;transform-origin:0 100%;animation:wag .3s 5}
+@keyframes hop{50%{transform:translateY(-16px) scale(1.06)}}@keyframes flapl{50%{transform:rotate(55deg)}}@keyframes flapr{50%{transform:rotate(-55deg)}}@keyframes wag{50%{transform:rotate(14deg)}}
+.zing{animation:zing .8s}@keyframes zing{50%{transform:scale(1.6) rotate(20deg);filter:drop-shadow(0 0 12px gold)}}
+#mute{position:fixed;top:.5rem;right:.5rem;z-index:9}#bubble{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);width:max-content;max-width:90%;background:var(--card);border:3px solid var(--glow);border-radius:2rem;padding:.6rem 1rem;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}#bubble.show{opacity:1}
+#room{position:relative;height:22rem;overflow:hidden;border:8px solid #8a5a2b;border-radius:1rem;background:linear-gradient(var(--wall) 65%,#b9824f 65%)}.obj{position:absolute;font-size:2.8rem;line-height:1.1;touch-action:none;cursor:grab;user-select:none}
+</style></head><body><main id="app"></main>
+<script>
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)],mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const de=(n,w)=>n+((n%100===0||n%100>=20)?" de ":" ")+w;
+/* personaje */
+const PETS=[["Bufnița Luna","#8fb7e8","#b79be0"],["Pisoiul Miți","#f7b25c","#d9822b"],["Veverița Alunița","#c8642f","#e08a45"],["Iepurașul Puf","#c9c7d1","#f4a9bd"],["Vulpița Roșcata","#f0702c","#4a2a22"],["Ariciul Țepi","#7a553c","#f1d3ae"],["Ursulețul Tibi","#a8703f","#e8c29a"]];
+function pet(i,z=120){const[n,c,d]=PETS[i];
+const P=(s,f,x="")=>`<path d="${s}" fill="${f}" ${x}/>`,O=(x,y,a,b,f,k="")=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${k}/>`;
+const eye=x=>`<g class="eye">${O(x,62,10,11,"#fff")}${O(x,64,7,8,"#2a1d33")}${O(x+3,60,3,3,"#fff")}</g>`;
+const arm=(x,s)=>O(x,102,i?8:13,i?18:27,i?c:d,`class="wing w${s}"`);
+const tri=P("M38 46L34 8 66 32ZM102 46L106 8 74 32Z",c)+P("M42 36L39 18 54 30ZM98 36L101 18 86 30Z",i==4?d:"#f7a8b8");
+const back=["",`<path class="tail" d="M95 128Q138 128 124 80" stroke="${d}" stroke-width="13" stroke-linecap="round" fill="none"/>`,P("M88 134C152 138 148 36 104 42C132 72 108 92 86 108Z",d,'class="tail"'),"",`<g class="tail">${P("M88 128C130 140 146 100 128 70C124 100 110 104 86 108Z",c)}${P("M128 70C143 90 140 110 128 118Q122 96 128 70Z","#fff")}</g>`,P("M22 118L8 100 24 92 10 72 30 66 22 44 46 44 46 20 66 32 80 14 90 34 114 26 110 50 134 54 118 72 134 92 116 98 126 120Z",c),""][i];
+const ears=[P("M40 46L32 14 64 32ZM100 46L108 14 76 32Z",c),tri,tri+P("M34 10l-3-9 8 7ZM106 10l3-9-8 7Z",d),O(52,22,11,30,c)+O(52,24,5,22,d)+O(92,28,11,28,c,'transform="rotate(25 92 40)"')+O(92,30,5,20,d,'transform="rotate(25 92 40)"'),tri,"",O(40,32,15,15,c)+O(100,32,15,15,c)+O(40,32,7,7,d)+O(100,32,7,7,d)][i];
+const face=i==5?d:c;
+const mouth=i==0?P("M63 72h14L70 86Z","#f5a623"):(i==4?P("M36 66Q52 98 70 84Q88 98 104 66Q96 96 70 98Q44 96 36 66Z","#fff"):i==6?O(70,82,17,13,d):"")+O(70,75,5,4,"#5b2333")+`<path d="M60 82q5 7 10 0q5 7 10 0" fill="none" stroke="#5b2333" stroke-width="2"/>`;
+const extra=[`<g fill="none" stroke="#3b2b50" stroke-width="2.5"><circle cx="55" cy="63" r="13"/><circle cx="85" cy="63" r="13"/><path d="M68 62h4"/></g>`+P("M50 96L70 108 90 96 96 128Q70 140 44 128Z","#e8b93c")+P("M70 100l-14-8v16ZM70 100l14-8v16Z","#d6344a")+P("M70 6L114 22 70 36 26 22Z","#4b3b86")+P("M52 30v10q18 8 36 0V30L70 36Z","#3a2d6b")+`<path d="M108 23v22" stroke="#ffc94d" stroke-width="4"/>`,
+P("M70 98l-16-9v18ZM70 98l16-9v18Z","#e5518f")+`<path d="M62 30v12M70 28v15M78 30v12M22 70l20 3M22 82l20-3M118 70l-20 3M118 82l-20-3" stroke="${d}" stroke-width="2.5"/>`,
+`<path d="M50 94q4 26 12 34M90 94q-4 26-12 34" stroke="#3f8a5c" stroke-width="7" fill="none"/>`+O(70,116,11,13,"#d99a4e")+P("M58 110q12-14 24 0Z","#7a4a26"),
+[44,57,70,83,96].map((x,k)=>O(x,34+Math.abs(k-2)*2,6,6,["#ff7ba5","#ffd34d","#8ec5ff"][k%3])).join("")+P("M48 98h44v34H48Z","#5b8fd9")+P("M62 108h16L70 130Z","#f5892a"),
+P("M40 92q30 18 60 0l-4 14q-26 14-52 0Z","#3f9a72")+P("M86 102l12 30-14 3-6-30Z","#2f7a58"),
+P("M50 104l20 6 20-6v24l-20 6-20-6Z","#c0455a")+P("M54 108l16 5 16-5v17l-16 5-16-5Z","#fff6df")+O(104,40,11,7,"#e0474c"),
+P("M40 92q30 18 60 0v12q-30 18-60 0Z","#d6344a")+P("M78 108h14v28H78Z","#d6344a")][i];
+return `<svg class="pet" data-i="${i}" width="${z}" height="${z}" viewBox="0 0 140 144" role="img" aria-label="${n}">${back}${O(52,136,14,7,d)}${O(88,136,14,7,d)}${O(70,106,31,31,c)}${O(70,112,20,22,"#fff3df")}${arm(38,"l")}${arm(102,"r")}${ears}${O(70,64,38,35,face)}${i==0?O(55,63,18,19,"#fff3df")+O(85,63,18,19,"#fff3df"):""}${eye(55)}${eye(85)}${O(42,78,6,5,"#ff8aa5",'opacity=".6"')}${O(98,78,6,5,"#ff8aa5",'opacity=".6"')}${mouth}${extra}</svg>`}
+/* desene */
+function pizza(n,k,tap){let s="";for(let i=0;i<n;i++){const p=j=>`${60+55*Math.sin(j/n*6.283)} ${60-55*Math.cos(j/n*6.283)}`;s+=`<path class="sl ${i<k?"sel":""}" ${tap?'onclick="this.classList.toggle(\'sel\')"':""} d="M60 60L${p(i)}A55 55 0 0 1 ${p(i+1)}Z"/>`}return `<svg width="160" height="160" viewBox="0 0 120 120">${s}</svg>`}
+const grid=(w,h,e)=>`<div class="cells" style="grid-template-columns:repeat(${w},1.6rem)">${`<span>${e}</span>`.repeat(w*h)}</div>`;
+const F=(a,b)=>a+"/"+b;
+const ROM=n=>"X".repeat(n/10|0)+["","I","II","III","IV","V","VI","VII","VIII","IX"][n%10];
+/* lecții și exerciții; s = dificultate 0, 1, 2 */
+const T=[
+{t:"Numere până la 10 000",sheet:"Un număr de 4 cifre are mii, sute, zeci și unități.<br><b>3 582</b> = 3 mii + 5 sute + 8 zeci + 2 unități.<br>Când compari, începi cu miile. <b>Succesorul</b> este cu 1 mai mare, <b>predecesorul</b> cu 1 mai mic.",
+gen(s){const n=R(s?1000:100,s?9998:999),v=String(n),i=R(0,v.length-1),nm=["unităților","zecilor","sutelor","miilor"][v.length-1-i];
+return pick([{q:`Care este succesorul numărului ${n}?`,a:n+1,h:"Mergi un pas înainte pe axa numerelor."},{q:`Care este predecesorul numărului ${n}?`,a:n-1,h:"Mergi un pas înapoi pe axa numerelor."},{q:`Ce cifră este pe locul ${nm} în numărul ${n}?`,a:+v[i],h:"Numără locurile de la dreapta: unități, zeci, sute, mii.",p:{q:`Atinge cifra ${nm}.`,c:[...v],i}}])}},
+{t:"Adunare și scădere",sheet:"Scrie numerele unul sub altul: unități sub unități, zeci sub zeci.<br>Începe din dreapta. La 10 sau mai mult treci o zece peste ordin; la scădere te poți împrumuta.<br><b>Proba:</b> diferența + scăzătorul = descăzutul.",
+gen(s){const m=[99,999,4900][s],a=R(m>>1,m),b=R(11,m>>1);return pick([{q:`${a} + ${b} = ?`,a:a+b,h:"Adună întâi unitățile. Ai de trecut ceva la zeci?"},{q:`${a} − ${b} = ?`,a:a-b,h:"Scade pe rând, din dreapta. Verifică dacă trebuie să te împrumuți."},{q:`? + ${b} = ${a+b}`,a,h:"Operația inversă adunării te ajută: din sumă scazi termenul cunoscut."}])}},
+{t:"Înmulțire",sheet:"Înmulțirea este o adunare repetată.<br><b>3 × 4</b> = 4 + 4 + 4 (3 rânduri cu câte 4).<br>🍪🍪🍪🍪<br>🍪🍪🍪🍪<br>🍪🍪🍪🍪<br>La numere mari: <b>23 × 3</b> = 20 × 3 + 3 × 3.",
+gen(s){const a=R(2,s?9:5),b=s>1?R(12,99):R(2,s?9:5);return{q:`Sunt ${a} rânduri cu câte ${de(b,"biscuiți")}. Câți biscuiți sunt în total?`,a:a*b,h:s>1?"Desparte numărul în zeci și unități, înmulțește pe fiecare, apoi adună.":"Adună un rând de atâtea ori câte rânduri sunt.",pic:s>1?"":grid(b,a,"🍪"),p:s?0:{q:`Colorează ${a} × ${b} pătrățele de ciocolată.`,w:b,n:(a+1)*b,k:a*b}}}},
+{t:"Împărțire",sheet:"Împărțirea înseamnă să faci părți egale.<br><b>12 : 3</b>: dai pe rând câte un biscuit la 3 pisoi până se termină.<br><b>Proba:</b> câtul × împărțitorul = deîmpărțitul.",
+gen(s){const b=R(2,s?9:4),c=R(2,s?9:5),t=b*c;return{q:`${de(t,"biscuiți")} se împart în mod egal la ${b} pisoi. Câți primește fiecare?`,a:c,h:`Dă câte un biscuit fiecărui pisoi, pe rând. Sau caută în tabla înmulțirii cu ${b}.`,pic:t<31?grid(b,c,"🍪"):"",p:t<31&&{q:`Împarte ${de(t,"biscuiți")} la ${b} pisoi: atinge porția unui singur pisoi.`,w:6,n:t,k:c,e:"🍪"}}}},
+{t:"Fracții",sheet:"O fracție arată părți <b>egale</b> dintr-un întreg.<br>Numitorul (jos): în câte părți am tăiat. Numărătorul (sus): câte părți luăm.<br>"+pizza(4,3)+"<br>Aici sunt 3/4. La adunare și scădere cu același numitor, lucrăm doar cu numărătorii.",
+gen(s){const n=R(3,s?10:6),k=R(1,n-1),j=R(1,n-k),o=[F(n-k,n),F(k,n+1),F(k+1,n),F(k,n+2)];
+if(s>1)return{q:`${F(k,n)} + ${F(j,n)} = ?`,a:F(k+j,n),o:[F(k+j,2*n),F(k+j+1,n),F(k+j-1,n),F(k+j,n+1)],h:"Numitorul arată mărimea feliilor și nu se schimbă. Ce faci cu numărătorii?",pic:pizza(n,k)+pizza(n,j),p:{q:`Colorează rezultatul: ${F(k,n)} + ${F(j,n)}`,pz:n,k:k+j}};
+return{q:"Ce fracție din pizza este colorată cu roșu?",a:F(k,n),o,h:"Numără toate feliile, apoi pe cele roșii. Care număr stă jos?",pic:pizza(n,k),p:{q:`Colorează ${F(k,n)} din pizza.`,pz:n,k}}}},
+{t:"Perimetru și arie",sheet:"<b>Perimetrul</b> este drumul de jur împrejur: aduni toate laturile.<br><b>Aria</b> arată câte pătrățele acoperă figura.<br>"+grid(4,2,"🍫")+"Aici perimetrul este 4+2+4+2 = 12 laturi mici, iar aria este de 8 pătrățele.",
+gen(s){const w=R(2,s?8:5),h=R(2,s?6:4),area=R(0,1);return{q:`O ciocolată are ${w} pătrățele pe lungime și ${h} pe lățime. ${area?"Câte pătrățele are în total?":"Care este perimetrul, în laturi de pătrățel?"}`,a:area?w*h:2*(w+h),h:area?"Câte rânduri sunt? Câte pătrățele are un rând?":"Mergi cu degetul pe margine: sunt 4 laturi, două câte două egale.",pic:grid(w,h,"🍫")}}},
+{t:"Cifre romane",sheet:"<b>I</b> = 1, <b>V</b> = 5, <b>X</b> = 10.<br>Semnul mai mic pus după se adună: VI = 6.<br>Pus înainte se scade: IV = 4.",
+gen(s){const n=R(1,[12,24,39][s]);return pick([{q:`Ce număr este ${ROM(n)}?`,a:n,h:"Începe cu zecile (X), apoi vezi dacă I este înainte sau după."},{q:`Scrie cu cifre romane numărul ${n}.`,a:ROM(n),o:[ROM(n+1),ROM(n+2),ROM(n+5),ROM(n+10)],h:"Desparte numărul în zeci și unități."}])}},
+{t:"Ordinea operațiilor",sheet:"1. Întâi calculăm ce este în <b>paranteze</b>.<br>2. Apoi <b>× și :</b>, de la stânga la dreapta.<br>3. La final <b>+ și −</b>.<br>Exemplu: 2 + 3 × 4 = 2 + 12 = 14.",
+gen(s){const a=R(2,s?30:9),b=R(2,9),c=R(2,s?9:5),br=s>1&&R(0,1);return{q:br?`(${a} + ${b}) × ${c} = ?`:`${a} + ${b} × ${c} = ?`,a:br?(a+b)*c:a+b*c,h:br?"Parantezele au întâietate.":"Care operație are prioritate: adunarea sau înmulțirea?",p:{q:"Atinge semnul operației pe care o faci prima.",c:br?["(",a,"+",b,")","×",c]:[a,"+",b,"×",c],i:br?2:3}}}}];
+/* nume, subiect (-1 = amestecat), greu, poveste */
+const L=[["Poiana licuricilor",0,0,"Licuricii s-au rătăcit. Ajută-i să se așeze în ordine!"],["Podul peste pârâu",1,0,"Fiecare răspuns corect pune la loc o scândură."],["Livada veselă",2,0,"Prietenii pregătesc biscuiți pentru serbare."],["Peștera cu cristale",3,0,"Pisoilor le e foame. Împarte corect!"],["Ceainăria bursucului",4,0,"Bursucul are nevoie de ajutor la tăiat pizza."],["Grădina de ciocolată",5,0,"Aici cresc ciocolate pătrate."],
+["Biblioteca bufnițelor",6,0,"Cărțile vechi sunt scrise cu cifre romane."],["Moara fermecată",7,0,"Roțile morii merg doar în ordinea corectă."],["Muntele ceții",1,1,"Drumul spre vârf are calcule mai mari."],["Stupul de miere",2,1,"Albinele au faguri cu multe căsuțe."],["Cofetăria din nori",4,1,"Tortul norilor trebuie împărțit cu grijă."],["Turnul Marii Lumini",-1,1,"Aici ai nevoie de tot ce ai învățat!"]];
+const IT=[["🏮","Felinarul"],["🌰","Ghinda magică"],["🪶","Pana de bufniță"],["🔔","Clopoțelul"],["🗝️","Cheia de argint"],["🧭","Busola"],["📜","Pergamentul"],["⚙️","Rotița de aur"],["🔦","Lanterna de cristal"],["🍯","Borcanul cu miere"],["🧁","Brioșa stelară"],["👑","Coroana pădurii"]];
+const NEED={6:[4,"Ușa bibliotecii este încuiată."],7:[6,"Moara cere instrucțiunile scrise."],8:[5,"Ceața ascunde drumul."],9:[7,"Poarta stupului are o rotiță lipsă."],10:[3,"Norii dorm și trebuie treziți."],11:[0,"În turn este întuneric."]};
+const KEY="padurea-numerelor",app=document.getElementById("app");let S={name:"",stars:[],friend:0},G;
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const has=i=>S.stars[i]>0,friends=()=>[0,...[1,2,3,4,5,6].filter(f=>has(2*f-2))];
+const me=z=>pet(S.friend,z),view=h=>{app.style.animation="none";app.offsetWidth;app.style.animation="";app.innerHTML=h;scrollTo(0,0);backdrop(/<h2>(📖|Biblioteca)/.test(h))};
+const btn=(t,f)=>`<button onclick="${f}">${t}</button>`,$=id=>document.getElementById(id);
+function spark(){for(let i=0;i<30;i++){const e=document.createElement("span");e.className="spark";e.textContent=pick(["✦","✨","★"]);e.style.cssText=`left:50%;top:40%;--x:${R(-200,200)}px;--y:${R(-250,200)}px`;document.body.append(e);setTimeout(()=>e.remove(),1100)}}
+for(let i=0;i<14;i++){const e=document.createElement("i");e.className="fly";e.style.cssText=`left:${R(0,95)}vw;top:${R(5,95)}vh;animation-delay:-${R(0,9)}s`;document.body.append(e)}
+function start(){view(`${pet(0,150)}<h1>Pădurea Numerelor</h1><p class="card">Bună! Eu sunt bufnița Luna. Marea Lumină s-a stins și numai matematica o poate aprinde. Cum te cheamă?</p><input id="nm" maxlength="20" placeholder="Numele tău">${btn("Începe aventura","S.name=$('nm').value.replace(/[<>&]/g,'').trim()||'prietenă';save();map()")}`)}
+function map(){view(`<h1>Salut, ${S.name}!</h1>${me()}<div>${friends().map(f=>btn(pet(f,48),`S.friend=${f};save();map()`)).join("")}</div>${btn("🏠 Căsuța mea","room()")}
+${L.map((l,i)=>{if(i%6==0)var head=`<h2>Capitolul ${i/6+1}</h2>`;return(i%6?"":head)+`<div><button style="width:85%" ${!i||has(i-1)?"":"disabled"} onclick="intro(${i})">${!i||has(i-1)?"":"🔒 "}${l[0]} ${"⭐".repeat(S.stars[i]||0)}<br><small>${l[1]<0?"Recapitulare":T[l[1]].t}</small></button></div>`}).join("")}`)}
+const DECO=[["🪴",0],["🖼️",2],["📚",4],["🛋️",6],["🍄",8],["🕰️",11],["🧸",14],["🌈",18],["🏰",24],["🎹",30]],WALL=["#f3dcc0","#cfe6d8","#d9d2f0","#27355e"];
+const art=(e,z=70)=>e[0]==="p"?pet(+e[1],z):e;
+function room(){const st=S.stars.reduce((a,b)=>a+(b||0),0);S.room=S.room||[];
+const tray=[...friends().map(f=>"p"+f),...IT.filter((x,i)=>has(i)).map(x=>x[0]),...DECO.filter(x=>st>=x[1]).map(x=>x[0])];
+view(`<h2>Căsuța mea</h2><p>Atinge un obiect din cufăr ca să îl pui în cameră, apoi trage-l unde îți place. Trage-l afară ca să îl strângi.</p><div id="room" style="--wall:${WALL[S.wall||0]}">${S.room.map((o,k)=>`<div class="obj" data-k="${k}" style="left:${o.x}%;top:${o.y}%">${art(o.e)}</div>`).join("")}</div>
+<div>Perete: ${WALL.map((w,k)=>`<button aria-label="culoarea ${k+1}" style="background:${w};width:2.5rem;height:2.5rem" onclick="S.wall=${k};save();room()"></button>`).join("")}</div>
+<div class="card">${tray.map(e=>btn(art(e,48),`put('${e}')`)).join("")}</div><p>Ai ${st} ⭐. Cu mai multe stele primești decorațiuni noi.</p>${btn("Înapoi la hartă","map()")}`);
+document.querySelectorAll(".obj").forEach(el=>el.onpointerdown=e=>{const r=$("room").getBoundingClientRect();let moved=false;el.setPointerCapture(e.pointerId);
+el.onpointermove=m=>{if(Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)>8)moved=true;if(moved){el.style.left=(m.clientX-r.left)/r.width*100-8+"%";el.style.top=(m.clientY-r.top)/r.height*100-8+"%"}};
+el.onpointerup=u=>{el.onpointermove=el.onpointerup=null;const k=el.dataset.k,o=S.room[k];if(!moved)return poke(el.querySelector(".pet")||el);
+if(u.clientX<r.left||u.clientX>r.right||u.clientY<r.top||u.clientY>r.bottom){S.room.splice(k,1);save();return room()}o.x=parseFloat(el.style.left);o.y=parseFloat(el.style.top);save()}})}
+function put(e){if(!S.room.some(o=>o.e===e)){S.room.push({e,x:R(5,70),y:R(15,65)});save();snd("item");room()}}
+function sheet(t,back){view(`<h2>📖 ${T[t].t}</h2><div class="card">${T[t].sheet}</div>${btn("Am înțeles",back)}`)}
+function intro(i){const l=L[i],nd=NEED[i];view(`${me()}<h2>${l[0]}</h2><p class="card">${l[3]}</p>${l[1]<0?"":btn("📖 Fișa de învățat",`sheet(${l[1]},'intro(${i})')`)}
+${nd?`<p>${nd[1]} Ce premiu te ajută?</p>${IT.map((x,k)=>has(k)?btn(x[0],`use(${i},${k})`):"").join("")}<p id="say"></p>`:btn("Pornim!",`play(${i})`)}<div>${btn("Harta","map()")}</div>`)}
+function use(i,k){if(k===NEED[i][0]){spark();$("say").innerHTML=`${IT[k][1]} a funcționat! ${btn("Pornim!",`play(${i})`)}`}else $("say").textContent="Hmm, nu se potrivește. Încearcă alt premiu."}
+function play(i){G={i,n:0,good:0,used:{}};next()}
+function next(){if(G.n===10)return end();const l=L[G.i],t=l[1]<0?R(0,7):l[1],s=l[2]+(G.n>=(l[2]?4:5)?1:0);G.t=t;G.c=T[t].gen(s);G.mode=G.n%3;if(G.mode==2&&!G.c.p)G.mode=R(0,1);G.done=G.shield=false;show()}
+function opts(c){const s=new Set([c.a]);mix(c.o||[]).forEach(v=>s.size<4&&s.add(v));while(s.size<4){const v=c.a+pick([1,-1,2,-2,10,-10]);if(v>=0)s.add(v)}return mix([...s])}
+function show(){const c=G.c,m=G.mode,p=c.p;let ans;
+if(m==0){G.o=opts(c);ans=G.o.map((o,k)=>`<button class="ans" onclick="check(G.o[${k}]===G.c.a,this)">${o}</button>`).join("")}
+else if(m==1)ans=`<input id="in" autocomplete="off" ${typeof c.a=="number"?'inputmode="numeric"':""} placeholder="Scrie răspunsul" onkeydown="if(event.key=='Enter')typed()">${btn("Verifică","typed()")}`;
+else if(p.c)ans=p.c.map((x,k)=>btn(x,`check(${k===p.i},this)`)).join("");
+else ans=(p.pz?pizza(p.pz,0,1):`<div class="cells" style="grid-template-columns:repeat(${p.w},2.4rem)">${`<button onclick="this.classList.toggle('sel')">${p.e||""}</button>`.repeat(p.n)}</div>`)+btn("Gata",`check(document.querySelectorAll('#ans .sel').length===${p.k})`);
+view(`<p>Întrebarea ${G.n+1} din 10 · corecte: ${G.good}</p>${me(80)}<div class="card"><div class="q">${m==2?p.q:c.q}</div>${m==2?"":c.pic||""}</div><div id="ans">${ans}</div><p id="msg" class="card" aria-live="polite">Gândește-te bine!</p>
+${btn("💡 Indiciu","$('msg').textContent=G.c.h")}${btn("📖 Fișa","peek()")}${[1,2,3].filter(has).map(k=>`<button ${G.used[k]||(k==1&&m)?"disabled":""} onclick="power(${k},this)">${IT[k][0]}</button>`).join("")}${btn("Harta","map()")}<div id="peek"></div>`)}
+function peek(){$("peek").innerHTML=`<div class="card">${T[G.t].sheet}</div>`;$("peek").scrollIntoView()}
+function power(k,b){if(G.done)return;G.used[k]=1;b.disabled=true;if(k==1)mix([...document.querySelectorAll(".ans")].filter((x,j)=>G.o[j]!==G.c.a)).slice(0,2).forEach(x=>x.disabled=true);if(k==2){G.shield=true;$("msg").textContent="Pana te protejează: mai ai o încercare."}if(k==3)next()}
+function typed(){const v=$("in").value.replace(/\s/g,"").toUpperCase();if(v)check(v===String(G.c.a))}
+function check(ok,el){if(G.done)return;if(!ok&&G.shield){G.shield=false;if(el)el.disabled=true;$("msg").textContent="Mai încearcă o dată!";return}G.done=true;G.n++;if(ok){G.good++;spark()}
+$("ans").style.pointerEvents="none";$("ans").querySelectorAll("button,input").forEach(x=>x.disabled=true);
+const right=G.mode==2?"":` Răspunsul corect: <b>${G.c.a}</b>.`;$("msg").innerHTML=(ok?pick(["Bravo!","Excelent!","Foarte bine!"]):`Nu e nimic, învățăm din greșeli.${right}<br>${G.c.h}`)+"<br>"+btn("Mai departe","next()")}
+function end(){const i=G.i,st=G.good<7?0:Math.min(3,G.good-7)||1;if(st){S.stars[i]=Math.max(st,S.stars[i]||0);save();spark()}
+view(st?`${i%2?me(140):pet(i/2+1,140)}<h2>Ai reușit, ${S.name}! ${"⭐".repeat(st)}</h2><p class="card">${i%2?"":`Ai un prieten nou: ${PETS[i/2+1][0]}. `}Ai primit: ${IT[i][0]} ${IT[i][1]}.${i==11?" Marea Lumină strălucește din nou!":""}</p>${btn("Vezi căsuța","room()")}${btn("Harta","map()")}`:`${me(140)}<h2>Aproape!</h2><p class="card">Ai ${G.good} din 10. Îți trebuie 7. Citește fișa și mai încearcă!</p>${btn("Încearcă din nou",`play(${i})`)}${btn("Harta","map()")}`)}
+const SAY=["Hu-huu! Cred în tine!","Miau! Ești grozavă!","Ronț-ronț! Nu renunța!","Țup-țup! Îmi place cum gândești!","Ești tot mai isteață!","Din fiecare greșeală învățăm ceva!","Mor-mor! O îmbrățișare pentru curaj!"],VOICE=["hoot","miau","chirp","chirp","chirp","chirp","mor"];
+const NOTES={tap:[[600],.05],ok:[[523,659,784,1047],.11],no:[[330,262],.18],win:[[523,523,659,784,659,784,1047],.15],hoot:[[420,340],.28],miau:[[700,950,620],.11],chirp:[[1600,2100,1700,2300],.06],mor:[[170,140],.22],item:[[880,1320],.1]};
+let ac,timer,scene;
+function snd(k){if(S.mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const[f,d]=NOTES[k];f.forEach((v,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*d;o.frequency.setValueAtTime(v,t);o.frequency.linearRampToValueAtTime(v*1.12,t+d);g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d*1.5);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d*1.6)})}catch(e){}}
+const bubble=document.createElement("div");bubble.id="bubble";bubble.setAttribute("aria-live","polite");document.body.append(bubble);
+function say(t){bubble.textContent=t;bubble.className="show";clearTimeout(timer);timer=setTimeout(()=>bubble.className="",2500)}
+function poke(el,text){if(!el)return;el.classList.remove("act","zing");el.getBoundingClientRect();const i=el.dataset.i;
+if(i!==undefined){el.classList.add("act");snd(VOICE[i]);say(text||pick([SAY[i],SAY[i],"Pas cu pas, reușești!","Mă bucur că învățăm împreună!"]))}
+else{el.classList.add("zing");snd("item");const it=IT.find(x=>x[0]===el.textContent);say(it?it[1]+" strălucește!":"Ce frumos arată!")}}
+document.addEventListener("click",e=>{if(e.target.closest("#room"))return;if(e.target.closest("button"))return snd("tap");const s=e.target.closest(".pet");if(s)poke(s)});
+const mute=document.createElement("button");mute.id="mute";mute.setAttribute("aria-label","Sunet");mute.textContent=S.mute?"🔇":"🔊";mute.onclick=()=>{S.mute=!S.mute;save();mute.textContent=S.mute?"🔇":"🔊"};document.body.append(mute);
+const check0=check;check=(ok,el)=>{if(G.done)return;check0(ok,el);if(G.done){poke(app.querySelector(".pet"),pick(ok?["Bravo! Ai reușit!","Minunat!","Ce bine ai calculat!"]:["Nu-i nimic, mai încercăm!","Curaj, data viitoare iese!"]));snd(ok?"ok":"no")}else snd("no")};
+const end0=end;end=()=>{end0();if(G.good>=7){poke(app.querySelector(".pet"),"Ura! Sărbătorim!");snd("win")}};
+/* decor: desenat în cod; dacă există padure.jpg / biblioteca.jpg, le folosește */
+function backdrop(lib){const k=lib?"biblioteca":"padure";if(!scene){scene=document.createElement("div");scene.id="scene";document.body.prepend(scene)}if(scene.dataset.k===k)return;scene.dataset.k=k;scene.style.backgroundImage="";
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,B=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${f}"/>`;let s="";
+if(lib){s=B(0,0,400,800,"#1d2b52")+`<path d="M140 250V110a60 60 0 01120 0v140Z" fill="#9fd4f5" stroke="#8a5a2b" stroke-width="10"/>`;
+for(let y=90;y<800;y+=100){for(let x=0;x<400;x+=17)if(y>260||x<120||x>270){const t=R(48,78);s+=B(x,y-t,15,t,pick(["#8e3b46","#2f6b55","#b9822f","#4a4f8c","#a5562f"]))+B(x+3,y-t+10,9,3,"#ffd97a")}s+=B(0,y,400,12,"#7a4a26")}}
+else{s=B(0,0,400,800,"#f4eeb0")+B(0,600,400,200,"#8fb556")+`<path d="M170 420Q260 600 90 800H330Q250 600 230 420Z" fill="#e3c184"/><path d="M0 0H70Q45 400 100 800H0ZM400 0H330Q355 400 300 800H400Z" fill="#7a4a2a"/>`;
+for(let i=0;i<90;i++){const x=R(0,400),e=Math.abs(x-200)/200;s+=C(x,R(-20,60+e*e*200),R(18,38),pick(["#3f7d46","#5c9a4a","#88b851"]))}
+for(const[x,y]of[[45,720],[355,690],[95,775],[320,770]])s+=B(x-8,y,16,30,"#fff1d0")+`<path d="M${x-30} ${y+4}Q${x} ${y-44} ${x+30} ${y+4}Z" fill="#d9484f"/>`+C(x-10,y-10,4,"#fff")+C(x+9,y-15,5,"#fff");
+for(const x of[60,340])s+=B(x-1,120,3,150,"#4a3020")+B(x-13,270,26,34,"#ffd45e")+C(x,287,32,"#ffe68a55");
+for(let i=0;i<25;i++)s+=C(R(10,390),R(560,790),4,pick(["#ff8fb1","#fff","#ffd34d"]))}
+scene.innerHTML=`<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">${s}</svg>`;
+const im=new Image();im.onload=()=>{if(scene.dataset.k===k){scene.innerHTML="";scene.style.backgroundImage=`url(${k}.jpg)`}};im.src=k+".jpg"}
+S.name?map():start();
+</script></body></html>
